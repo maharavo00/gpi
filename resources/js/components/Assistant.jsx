@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, Bot, Loader2, MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useLangue } from '../lib/i18n';
+import useDialogue from '../lib/useDialogue';
 
 const TEXTES = {
     fr: {
@@ -94,30 +95,19 @@ export default function Assistant() {
 
     const finRef = useRef(null);
     const inputRef = useRef(null);
+    const panneau = useRef(null);
+    const fermer = useCallback(() => setOuvert(false), []);
+    useDialogue(ouvert, panneau, fermer, { initial: inputRef, modal: false });
+
     const badge = mode === 'local' ? txt.badgeLocal : txt.badge;
     const note = mode === 'local' ? txt.noteLocale : txt.note;
-
-    useEffect(() => {
-        if (! ouvert) return;
-        const id = setTimeout(() => inputRef.current?.focus(), 120);
-        return () => clearTimeout(id);
-    }, [ouvert]);
-
-    useEffect(() => {
-        if (! ouvert) return;
-        const surEchap = (e) => {
-            if (e.key === 'Escape') setOuvert(false);
-        };
-        window.addEventListener('keydown', surEchap);
-        return () => window.removeEventListener('keydown', surEchap);
-    }, [ouvert]);
 
     useEffect(() => {
         if (! ouvert) return;
         finRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, [messages, chargement, erreur, ouvert]);
 
-    const basculer = () => setOuvert((o) => !o);
+    const basculer = () => (ouvert ? fermer() : setOuvert(true));
 
     const envoyer = async (texte = saisie) => {
         const question = String(texte ?? '').trim();
@@ -155,6 +145,7 @@ export default function Assistant() {
         <>
             {ouvert && (
                 <section
+                    ref={panneau}
                     id="assistant-gpi-panel"
                     role="dialog"
                     aria-label={txt.titre}

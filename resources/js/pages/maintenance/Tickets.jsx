@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Plus, LifeBuoy, X, Send, Pencil, FileDown, Trash2, MapPin, Building2, CalendarDays } from 'lucide-react';
+import { Search, Plus, LifeBuoy, X, Send, Pencil, FileDown, Trash2, MapPin, Building2, CalendarDays, Eye } from 'lucide-react';
 import { api } from '../../api';
 import { Spinner, PageHeader, EmptyState, Badge, Field, inputClass, ErrorText, EditModal, ConfirmModal } from '../../components/ui';
 import { PRIORITES, STATUTS_TICKET, formatDate } from '../../lib/constants';
 import { telechargerExport, nomExport } from '../../lib/exports';
 import { useAuth, aRole, ROLES_INTERVENTION } from '../../auth';
 import { useT } from '../../lib/i18n';
+import useDialogue from '../../lib/useDialogue';
 
 const VIDE = {
     titre: '', motif: '', description: '',
@@ -45,6 +46,9 @@ export default function Tickets() {
     const [serviceFiltre, setServiceFiltre] = useState('');
     const [modal, setModal] = useState(null); // null | { mode, ticket? }
     const [selected, setSelected] = useState(null);
+    const detailPanneau = useRef(null);
+    const fermerDetail = useCallback(() => setSelected(null), []);
+    useDialogue(!! selected, detailPanneau, fermerDetail, { repli: 'titre-page' });
     const [commentaire, setCommentaire] = useState('');
     const [form, setForm] = useState(VIDE);
     const [errors, setErrors] = useState(null);
@@ -295,6 +299,15 @@ export default function Tickets() {
                                 </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                {/* Déclencheur clavier de la fiche : la zone cliquable
+                                    de la ligne est un div, donc infocalisable. */}
+                                <button
+                                    onClick={() => setSelected(tk)}
+                                    title={t('Voir le détail')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-200/60 bg-blue-50 hover:bg-blue-100 active:scale-[.95] text-blue-500 text-xs font-semibold transition-all"
+                                >
+                                    <Eye size={13} /> {t('Détail')}
+                                </button>
                                 {peutGerer && (
                                     <button
                                         onClick={() => setASupprimer(tk)}
@@ -463,12 +476,21 @@ export default function Tickets() {
 
             {/* Modale détail (portail : position fixed fiable) */}
             {selected && createPortal(
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-                    <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col border border-slate-200/50">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+                    onMouseDown={(e) => { if (e.target === e.currentTarget) fermerDetail(); }}
+                >
+                    <div
+                        ref={detailPanneau}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="fiche-ticket"
+                        className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col border border-slate-200/50"
+                    >
                         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/50">
                             <div>
                                 <div className="font-mono text-xs font-bold text-blue-300">{selected.reference_ticket}</div>
-                                <h2 className="font-bold text-slate-800">{selected.titre}</h2>
+                                <h2 id="fiche-ticket" className="font-bold text-slate-800">{selected.titre}</h2>
                                 {selected.motif && selected.motif !== selected.titre && (
                                     <p className="text-xs text-slate-500">{selected.motif}</p>
                                 )}
@@ -476,14 +498,14 @@ export default function Tickets() {
                             <div className="flex items-center gap-1.5">
                                 {peutGerer && (
                                     <button
-                                        onClick={() => { ouvrirEdition(selected); setSelected(null); }}
+                                        onClick={() => { ouvrirEdition(selected); fermerDetail(); }}
                                         title={t('Modifier ce ticket')}
                                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200/50 bg-slate-100 hover:bg-card-high text-slate-600 hover:text-sky-400 text-xs font-semibold transition-colors"
                                     >
                                         <Pencil size={13} /> {t('Modifier')}
                                     </button>
                                 )}
-                                <button onClick={() => setSelected(null)} className="p-1.5 text-slate-400 hover:text-slate-800"><X size={18} /></button>
+                                <button onClick={fermerDetail} aria-label={t('Fermer')} className="p-1.5 text-slate-400 hover:text-slate-800"><X size={18} /></button>
                             </div>
                         </div>
                         <div className="p-5 overflow-y-auto space-y-4 flex-1">

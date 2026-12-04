@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, ArrowLeftRight, Undo2, X, FileDown, Eye, Pencil } from 'lucide-react';
 import { api } from '../../api';
@@ -10,6 +10,7 @@ import { formatDate, STATUTS_EQUIPEMENT } from '../../lib/constants';
 import { telechargerExport, nomExport } from '../../lib/exports';
 import { useAuth, aRole, ROLES_ECRITURE } from '../../auth';
 import { useT } from '../../lib/i18n';
+import useDialogue from '../../lib/useDialogue';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const MOTIFS_AFFECTATION = ['Dotation', 'Bon'];
@@ -151,6 +152,9 @@ export default function Affectations() {
     const [aRestituer, setARestituer] = useState(null);
     const [busyRestitution, setBusyRestitution] = useState(false);
     const [aConsulter, setAConsulter] = useState(null);
+    const fichePanneau = useRef(null);
+    const fermerFiche = useCallback(() => setAConsulter(null), []);
+    useDialogue(!! aConsulter, fichePanneau, fermerFiche, { repli: 'titre-page' });
 
     const imprimerPdf = async () => {
         setPdfEnCours(true);
@@ -398,17 +402,23 @@ export default function Affectations() {
             {aConsulter && createPortal(
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm anim-fade-in"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) setAConsulter(null); }}
+                    onMouseDown={(e) => { if (e.target === e.currentTarget) fermerFiche(); }}
                 >
-                    <div className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-slate-200/50">
+                    <div
+                        ref={fichePanneau}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="fiche-affectation"
+                        className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-slate-200/50"
+                    >
                         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/50 shrink-0">
-                            <h2 className="font-bold text-slate-800">
+                            <h2 id="fiche-affectation" className="font-bold text-slate-800">
                                 {t("Détail de l'affectation")}
                                 <span className="ml-2 font-mono text-xs font-semibold text-blue-300">
                                     {aConsulter.equipement?.code_inventaire ?? ''}
                                 </span>
                             </h2>
-                            <button onClick={() => setAConsulter(null)} className="p-1.5 text-slate-400 hover:text-slate-800 transition">
+                            <button onClick={fermerFiche} aria-label={t('Fermer')} className="p-1.5 text-slate-400 hover:text-slate-800 transition">
                                 <X size={18} />
                             </button>
                         </div>

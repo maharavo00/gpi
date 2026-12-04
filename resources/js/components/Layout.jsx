@@ -7,7 +7,7 @@ import {
     Archive, Trash2,
     FileBarChart2, Languages,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth, aRole, ROLES_ECRITURE } from '../auth';
 import { useSettings } from '../settings';
@@ -19,6 +19,7 @@ import ProfilModal from './Profil';
 import Notifications from './Notifications';
 import Assistant from './Assistant';
 import RechercheGlobale from './RechercheGlobale';
+import useDialogue from '../lib/useDialogue';
 import { User } from 'lucide-react';
 
 const sections = [
@@ -107,6 +108,25 @@ export default function Layout() {
     const [confirmDeconnexion, setConfirmDeconnexion] = useState(false);
     const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
     const [profilOuvert, setProfilOuvert] = useState(false);
+    /* Tiroir de navigation mobile : même comportement clavier que les autres
+       fenêtres (Échap, focus dedans puis rendu au bouton, page bloquée). */
+    const menuPanneau = useRef(null);
+    const fermerMenu = useCallback(() => setOpen(false), []);
+    /* Refermé au passage en desktop, le tiroir ne peut plus rendre le focus au
+       bouton « Ouvrir le menu » (masqué en lg) : il revient au titre de page. */
+    useDialogue(open, menuPanneau, fermerMenu, { repli: 'titre-page' });
+
+    /* Au passage en desktop la barre latérale redevient permanente : le tiroir
+       doit se refermer, sinon il garderait role="dialog", le focus piégé dans
+       la barre et la page bloquée alors qu'il n'y a plus rien à fermer. */
+    useEffect(() => {
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const auChangement = (e) => {
+            if (e.matches) setOpen(false);
+        };
+        desktop.addEventListener('change', auChangement);
+        return () => desktop.removeEventListener('change', auChangement);
+    }, []);
 
     // Langue de l'interface : FR par défaut, partagee avec la page de connexion
     const { langue, basculer: basculerLangue } = useLangue();
@@ -156,9 +176,14 @@ export default function Layout() {
 
             {/* Sidebar (largeur configurable : 320px par défaut, 76px repliée) */}
             <aside
+                ref={menuPanneau}
+                id="menu-navigation"
+                role={open ? 'dialog' : undefined}
+                aria-modal={open ? 'true' : undefined}
+                aria-label={open ? labelUi('navigationPrincipale', langue) : undefined}
                 className={`fixed inset-y-0 left-0 z-50 bg-slate-900 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.35)] transition-all duration-200 lg:translate-x-0 ${
                     replie ? 'w-[76px]' : settings.sidebarElargie ? 'w-80' : 'w-72'
-                } ${open ? 'translate-x-0 w-80' : '-translate-x-full'}`}
+                } ${open ? 'translate-x-0 w-80' : '-translate-x-full max-lg:invisible'}`}
             >
                 <div className="flex flex-col flex-1 min-h-0">
                     {/* Logo */}
@@ -178,7 +203,11 @@ export default function Layout() {
                                         {labelUi('parcInformatique', langue)}
                                     </span>
                                 </div>
-                                <button className="lg:hidden ml-auto p-1 text-slate-400 hover:text-slate-800" onClick={() => setOpen(false)}>
+                                <button
+                                    className="lg:hidden ml-auto p-1 text-slate-400 hover:text-slate-800"
+                                    onClick={fermerMenu}
+                                    aria-label={labelUi('fermerMenu', langue)}
+                                >
                                     <X size={18} />
                                 </button>
                             </>
@@ -224,7 +253,7 @@ export default function Layout() {
                 {/* Statut réseau (signature Stitch) */}
                 <div className={`p-4 bg-slate-950 border-t border-slate-200/60 flex items-center ${replie ? 'justify-center' : 'justify-between'}`}>
                     {replie ? (
-                        <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" title="Réseau DGSR Interne" />
+                        <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" title={labelUi('reseauInterne', langue)} />
                     ) : (
                         <>
                             <div className="flex items-center gap-2.5">
@@ -243,7 +272,7 @@ export default function Layout() {
             </aside>
 
             {/* Overlay mobile */}
-            {open && <div className="fixed inset-0 z-40 bg-slate-950/70 lg:hidden" onClick={() => setOpen(false)} />}
+            {open && <div className="fixed inset-0 z-40 bg-slate-950/70 lg:hidden" onClick={fermerMenu} />}
 
             {/* Topbar : recherche + session — sur mobile : pleine largeur */}
             <header>
@@ -251,7 +280,13 @@ export default function Layout() {
                     className="fixed top-0 left-0 right-0 entete-decale z-30 h-16 bg-slate-900/95 backdrop-blur-xl border-b border-slate-200/60 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 transition-all duration-200"
                 >
                     <div className="flex items-center gap-3 flex-1 min-w-0 max-w-2xl">
-                        <button aria-label={labelUi('ouvrirMenu', langue)} className="lg:hidden p-1.5 -ml-1.5 shrink-0 text-slate-400 hover:text-slate-800" onClick={() => setOpen(true)}>
+                        <button
+                            aria-label={labelUi('ouvrirMenu', langue)}
+                            aria-expanded={open}
+                            aria-controls="menu-navigation"
+                            className="lg:hidden p-1.5 -ml-1.5 shrink-0 text-slate-400 hover:text-slate-800"
+                            onClick={() => setOpen(true)}
+                        >
                             <Menu size={20} />
                         </button>
                         <RechercheGlobale />

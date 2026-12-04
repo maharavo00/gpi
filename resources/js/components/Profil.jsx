@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, Pencil, Eye, EyeOff, KeyRound, User, Mail, Phone, ShieldCheck, Save, Briefcase, MapPin } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { api } from '../api';
@@ -6,6 +6,7 @@ import { sons } from '../lib/sons';
 import { Field, inputClass, ErrorText } from './ui';
 import { useAuth } from '../auth';
 import { useT } from '../lib/i18n';
+import useDialogue from '../lib/useDialogue';
 
 const initiales = (nom) =>
     (nom ?? 'U').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -86,6 +87,35 @@ export default function ProfilModal({ open, onClose }) {
             .catch(() => setProfil(user));
     }, [open, user]);
 
+    const panneau = useRef(null);
+    const fermer = useCallback(() => {
+        if (busy) return;
+        sons.fermer();
+        onClose();
+    }, [busy, onClose]);
+    useDialogue(open, panneau, fermer);
+
+    /* Pendant l'enregistrement, les boutons de la fenêtre sont désactivés et,
+       à la fin, le bouton « Enregistrer » disparaît (retour à la vue lecture) :
+       dans les deux cas le focus retombait sur la page derrière. On le garde
+       dans la fenêtre, qui est alors annoncée par son titre via
+       `aria-labelledby`. */
+    useEffect(() => {
+        const racinePanneau = panneau.current;
+        if (! racinePanneau) return;
+        /* Un contrôle qui vient d'être désactivé garde brièvement le focus :
+           on le déplace tout de suite sur la fenêtre, puis on vérifie à la
+           frame suivante au cas où le bouton focalisé aurait disparu. */
+        const actif = document.activeElement;
+        if (! actif || actif === racinePanneau || ! racinePanneau.contains(actif) || actif.disabled) {
+            racinePanneau.focus();
+        }
+        const frame = requestAnimationFrame(() => {
+            if (racinePanneau.isConnected && ! racinePanneau.contains(document.activeElement)) racinePanneau.focus();
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [busy, vue]);
+
     if (! open) return null;
 
     const source = profil ?? user;
@@ -148,22 +178,32 @@ export default function ProfilModal({ open, onClose }) {
         }
     };
 
-    const fermer = () => { sons.fermer(); onClose(); };
-
     return createPortal(
         <div
             className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm anim-fade-in"
             onMouseDown={(e) => { if (e.target === e.currentTarget && ! busy) fermer(); }}
         >
-            <div className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col border border-slate-200/50">
+            <div
+                ref={panneau}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="profil-titre"
+                tabIndex={-1}
+                className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col border border-slate-200/50 outline-none"
+            >
                 <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-200/50 shrink-0">
-                    <h2 className="font-bold text-slate-800 flex items-center gap-2">
+                    <h2 id="profil-titre" className="font-bold text-slate-800 flex items-center gap-2">
                         <span className={`w-6 h-6 rounded-md flex items-center justify-center text-white ${bad}`}>
                             {vue === 'voir' ? <Eye size={13} /> : vue === 'editer' ? <Pencil size={13} /> : <KeyRound size={13} />}
                         </span>
                         {title}
                     </h2>
-                    <button onClick={fermer} className="p-1.5 text-slate-400 hover:text-slate-800 transition hover:rotate-90">
+                    <button
+                        onClick={fermer}
+                        disabled={busy}
+                        aria-label={t('Fermer')}
+                        className="p-1.5 text-slate-400 hover:text-slate-800 transition hover:rotate-90 disabled:opacity-40 disabled:hover:rotate-0"
+                    >
                         <X size={18} />
                     </button>
                 </div>

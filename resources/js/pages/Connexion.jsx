@@ -83,7 +83,7 @@ export default function Connexion() {
                 <button
                     type="button"
                     onClick={() => setModeLogin((m) => (m === 'clair' ? 'sombre' : 'clair'))}
-                    title={modeLogin === 'clair' ? 'Mode sombre' : 'Mode clair'}
+                    title={modeLogin === 'clair' ? t.modeSombre : t.modeClair}
                     className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-card-high border border-slate-200/50 text-slate-500 hover:text-blue-400 hover:border-blue-400/40 transition"
                 >
                     {modeLogin === 'clair' ? <Moon size={14} /> : <Sun size={14} />}

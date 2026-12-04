@@ -72,6 +72,21 @@ export function formatDate(value, langue) {
     return new Date(value).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/* Les histogrammes reçoivent les mois de l'API déjà libellés en français
+   (« févr. 2026 ») : côté front on ne peut traduire que l'abréviation reçue,
+   pas le format ni la locale dans laquelle le serveur l'a produite. */
+const MOIS_API_EN = {
+    janv: 'Jan', févr: 'Feb', mars: 'Mar', avr: 'Apr', mai: 'May', juin: 'Jun',
+    juil: 'Jul', août: 'Aug', sept: 'Sep', oct: 'Oct', nov: 'Nov', déc: 'Dec',
+};
+
+export function moisTraduit(label, langue) {
+    if (! label) return '';
+    const [mois, ...reste] = String(label).split(' ');
+    if (langue !== 'en') return [mois, ...reste].join(' ');
+    return [MOIS_API_EN[mois.replace(/\.$/, '').toLowerCase()] ?? mois, ...reste].join(' ');
+}
+
 export function formatAr(value, langue) {
     if (value == null) return '—';
     const lang = langue ?? (() => {

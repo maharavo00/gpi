@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { Spinner, PageHeader } from '../components/ui';
-import { STATUTS_EQUIPEMENT, STATUTS_TICKET, PRIORITES, formatDate, formatAr } from '../lib/constants';
+import { STATUTS_EQUIPEMENT, STATUTS_TICKET, PRIORITES, formatDate, formatAr, moisTraduit } from '../lib/constants';
 import { useCompteur } from '../lib/useCompteur';
 import { useT } from '../lib/i18n';
 
@@ -134,7 +134,7 @@ function Camembert({ stats }) {
 /* Histogramme d'évolution (entrées / sorties sur 12 mois) en CSS pur :
    2 barres par mois, ascenseur au survol avec détail dans le title. */
 function FluxMensuel({ data }) {
-    const { t } = useT();
+    const { t, langue } = useT();
     const max = Math.max(1, ...data.flatMap((d) => [d.entrees, d.sorties]));
     return (
         <div>
@@ -143,7 +143,7 @@ function FluxMensuel({ data }) {
                     <div
                         key={d.mois}
                         className="flex-1 flex flex-col items-center gap-1 min-w-0"
-                        title={`${d.mois} — ${d.entrees} ${t('entrée(s)')}, ${d.sorties} ${t('sortie(s)')}`}
+                        title={`${moisTraduit(d.mois, langue)} — ${d.entrees} ${t('entrée(s)')}, ${d.sorties} ${t('sortie(s)')}`}
                     >
                         <div className="w-full flex items-end justify-center gap-0.5 h-32">
                             <div
@@ -155,7 +155,7 @@ function FluxMensuel({ data }) {
                                 style={{ height: `${(d.sorties / max) * 100}%` }}
                             />
                         </div>
-                        <span className="text-[8px] font-semibold text-slate-400 truncate w-full text-center">{d.mois.split(' ')[0]}</span>
+                        <span className="text-[8px] font-semibold text-slate-400 truncate w-full text-center">{moisTraduit(d.mois, langue).split(' ')[0]}</span>
                     </div>
                 ))}
             </div>
@@ -286,7 +286,7 @@ function cheminCourbe(points) {
 
 /* Courbe d'évolution multi-séries avec aires dégradées et points interactifs. */
 function CourbeEvolution({ data, series, ariaLabel }) {
-    const { t } = useT();
+    const { t, langue } = useT();
     const identifiant = useId().replace(/[^a-zA-Z0-9_-]/g, '') || 'courbe';
 
     if (! data || data.length === 0) {
@@ -343,7 +343,7 @@ function CourbeEvolution({ data, series, ariaLabel }) {
                             key={`mois-${ligne.mois}`} x={x(index)} y={hauteur - 7} textAnchor="middle"
                             fontSize="9" style={{ fill: 'var(--color-slate-500)' }}
                         >
-                            {ligne.mois.split(' ')[0]}
+                            {moisTraduit(ligne.mois, langue).split(' ')[0]}
                         </text>
                     ) : null
                 ))}
@@ -370,7 +370,7 @@ function CourbeEvolution({ data, series, ariaLabel }) {
                                     cx={point.x} cy={point.y} r="2.8"
                                     fill={serie.couleur} stroke="var(--color-card)" strokeWidth="1.5"
                                 >
-                                    <title>{`${point.mois} — ${t(serie.label)} : ${point.valeur}`}</title>
+                                    <title>{`${moisTraduit(point.mois, langue)} — ${t(serie.label)} : ${point.valeur}`}</title>
                                 </circle>
                             ))}
                         </g>

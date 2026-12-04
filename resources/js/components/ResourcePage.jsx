@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, Pencil, Trash2, FileDown, Eye, Star, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import { useAuth, aRole, ROLES_ECRITURE } from '../auth';
 import { Spinner, PageHeader, EmptyState, Badge, Field, inputClass, ErrorText, EditModal, ConfirmModal } from './ui';
 import { formatDate } from '../lib/constants';
 import { sons } from '../lib/sons';
+import useDialogue from '../lib/useDialogue';
 import { useT } from '../lib/i18n';
 import { telechargerExport, nomExport } from '../lib/exports';
 
@@ -56,9 +57,15 @@ export default function ResourcePage({
     const [aSupprimer, setASupprimer] = useState(null); // élément en attente de confirmation
     const [busySuppression, setBusySuppression] = useState(false);
     const [aConsulter, setAConsulter] = useState(null);
+    const ficheDetail = useRef(null);
 
+    /* Libellé de confirmation : le même que l'en-tête de fiche quand la page en
+       fournit un (maintenances : « #9 — GPI-00002 »), sinon la première colonne
+       lisible, sinon l'identifiant. */
     const nomSuppression = aSupprimer
-        ? (aSupprimer[colonnes.find((c) => ! c.render && ! c.badge && ! c.date)?.key] ?? aSupprimer[idKey])
+        ? (titreFiche?.(aSupprimer)
+            ?? aSupprimer[colonnes.find((c) => ! c.render && ! c.badge && ! c.date)?.key]
+            ?? aSupprimer[idKey])
         : '';
     const nomDetail = aConsulter
         ? (titreFiche?.(aConsulter)
@@ -116,6 +123,11 @@ export default function ResourcePage({
         suivants.delete('detail');
         setParametres(suivants, { replace: true });
     }, [parametres, items, detail, idKey, setParametres]);
+
+    /* Fermeture de la fiche : le hook clavier rend le focus au bouton « Détail »
+       qui l'a ouverte, ou au titre de page pour un lien direct (?detail=). */
+    const fermerFiche = useCallback(() => setAConsulter(null), []);
+    useDialogue(!! aConsulter, ficheDetail, fermerFiche, { repli: 'titre-page' });
 
     const notifier = (text, type = 'info') => {
         setMessage({ text, type });
@@ -291,6 +303,7 @@ export default function ResourcePage({
                                             {detail && (
                                                 <button
                                                     onClick={() => setAConsulter(item)}
+                                                    aria-haspopup="dialog"
                                                     title={t('Voir le détail')}
                                                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-200/60 bg-blue-50 hover:bg-blue-100 text-blue-300 text-xs font-semibold transition-all"
                                                 >
@@ -339,15 +352,25 @@ export default function ResourcePage({
             {detail && aConsulter && createPortal(
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm anim-fade-in"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) setAConsulter(null); }}
+                    onMouseDown={(e) => { if (e.target === e.currentTarget) fermerFiche(); }}
                 >
-                    <div className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-slate-200/50">
+                    <div
+                        ref={ficheDetail}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="fiche-titre"
+                        className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-slate-200/50"
+                    >
                         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/50 shrink-0">
-                            <h2 className="font-bold text-slate-800">
+                            <h2 id="fiche-titre" className="font-bold text-slate-800">
                                 {labelElement ? t(labelElement) : t('Détail')}
                                 <span className="text-slate-400 font-normal"> — {nomDetail}</span>
                             </h2>
-                            <button onClick={() => setAConsulter(null)} className="p-1.5 text-slate-400 hover:text-slate-800 transition">
+                            <button
+                                onClick={fermerFiche}
+                                aria-label={t('Fermer')}
+                                className="p-1.5 text-slate-400 hover:text-slate-800 transition"
+                            >
                                 <X size={18} />
                             </button>
                         </div>

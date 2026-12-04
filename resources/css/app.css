@@ -320,6 +320,12 @@
     .entete-decale { left: var(--gpi-sidebar, 288px); }
 }
 
+/* Réserve la gouttière de défilement : bloquer le défilement derrière une
+   fenêtre modale ne décale plus la mise en page de la largeur de la barre. */
+html {
+    scrollbar-gutter: stable;
+}
+
 /* Fond global (sombre par défaut, suit slate-950 du thème) */
 body {
     background-color: var(--color-slate-950);

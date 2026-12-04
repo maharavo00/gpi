@@ -1,6 +1,7 @@
 import { CalendarDays, FileText, Monitor, ScrollText, Store, Users } from 'lucide-react';
 import ResourcePage from '../../components/ResourcePage';
 import { formatDate } from '../../lib/constants';
+import { useT } from '../../lib/i18n';
 
 /** Installations actives (le logiciel est réellement présent sur le poste). */
 const postesEquipes = (logiciel) => (logiciel.installations ?? []).filter((i) => i.statut === 'installe');
@@ -31,6 +32,7 @@ function Ligne({ label, children }) {
 }
 
 function LogicielDetail({ logiciel }) {
+    const { t, langue } = useT();
     const installations = postesEquipes(logiciel);
     const max = logiciel.nb_utilisateurs_max;
     const enCours = logiciel.utilisateurs_actuels ?? installations.length;
@@ -40,21 +42,21 @@ function LogicielDetail({ logiciel }) {
 
     return (
         <div className="space-y-4">
-            <Bloc icon={Users} title="Exploitation">
+            <Bloc icon={Users} title={t('Exploitation')}>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="rounded-lg border border-slate-200 bg-card p-3">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Utilisateurs en cours</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('Utilisateurs en cours')}</div>
                         <div className="mt-0.5 text-xl font-extrabold text-slate-800 tabular-nums">
                             {enCours}
                             {max != null && <span className="text-sm font-semibold text-slate-500"> / {max}</span>}
                         </div>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-card p-3">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Places restantes</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('Places restantes')}</div>
                         <div className="mt-0.5 text-xl font-extrabold text-slate-800 tabular-nums">{restants ?? '—'}</div>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-card p-3">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Appareils équipés</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('Appareils équipés')}</div>
                         <div className="mt-0.5 text-xl font-extrabold text-slate-800 tabular-nums">{installations.length}</div>
                     </div>
                 </div>
@@ -66,14 +68,14 @@ function LogicielDetail({ logiciel }) {
                                 style={{ width: `${taux}%` }}
                             />
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500">{taux}% de la capacité utilisée</p>
+                        <p className="mt-1 text-[10px] text-slate-500">{taux}% {t('de la capacité utilisée')}</p>
                     </div>
                 )}
             </Bloc>
 
-            <Bloc icon={Monitor} title={`Appareils qui utilisent le logiciel (${installations.length})`}>
+            <Bloc icon={Monitor} title={`${t('Appareils qui utilisent le logiciel (')}${installations.length})`}>
                 {installations.length === 0 && (
-                    <p className="text-xs text-slate-500">Aucun appareil n’utilise actuellement ce logiciel.</p>
+                    <p className="text-xs text-slate-500">{t('Aucun appareil n’utilise actuellement ce logiciel.')}</p>
                 )}
                 <div className="space-y-1.5">
                     {installations.map((inst) => (
@@ -83,12 +85,12 @@ function LogicielDetail({ logiciel }) {
                                     {inst.equipement?.code_inventaire ?? '—'}
                                 </div>
                                 <div className="truncate text-xs text-slate-600">
-                                    {inst.equipement?.designation ?? 'Équipement non renseigné'}
+                                    {inst.equipement?.designation ?? t('Équipement non renseigné')}
                                 </div>
                             </div>
                             <div className="text-right text-[11px] text-slate-500">
-                                {inst.version_installee ? `Version ${inst.version_installee}` : 'Version non précisée'}
-                                {inst.date_installation ? ` · ${formatDate(inst.date_installation)}` : ''}
+                                {inst.version_installee ? `${t('Version')} ${inst.version_installee}` : t('Version non précisée')}
+                                {inst.date_installation ? ` · ${formatDate(inst.date_installation, langue)}` : ''}
                             </div>
                         </div>
                     ))}
@@ -96,54 +98,54 @@ function LogicielDetail({ logiciel }) {
             </Bloc>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Bloc icon={CalendarDays} title="Acquisition">
-                    <Ligne label="Date d’acquisition du logiciel">{formatDate(logiciel.date_acquisition)}</Ligne>
-                    <Ligne label="Date d’acquisition de la licence">{formatDate(dateLicence(logiciel))}</Ligne>
-                    <Ligne label="Version">{logiciel.version ?? '—'}</Ligne>
-                    <Ligne label="Éditeur">{logiciel.editeur ?? '—'}</Ligne>
+                <Bloc icon={CalendarDays} title={t('Acquisition')}>
+                    <Ligne label={t('Date d’acquisition du logiciel')}>{formatDate(logiciel.date_acquisition, langue)}</Ligne>
+                    <Ligne label={t('Date d’acquisition de la licence')}>{formatDate(dateLicence(logiciel), langue)}</Ligne>
+                    <Ligne label={t('Version')}>{logiciel.version ?? '—'}</Ligne>
+                    <Ligne label={t('Éditeur')}>{logiciel.editeur ?? '—'}</Ligne>
                 </Bloc>
 
-                <Bloc icon={Store} title="Vendeur / fournisseur">
-                    <Ligne label="Raison sociale">{fournisseur?.raison_sociale ?? '—'}</Ligne>
-                    <Ligne label="Contact">{fournisseur?.contact ?? '—'}</Ligne>
-                    <Ligne label="Téléphone">{fournisseur?.telephone ?? '—'}</Ligne>
-                    <Ligne label="Email">{fournisseur?.email ?? '—'}</Ligne>
-                    <Ligne label="Adresse">{fournisseur?.adresse ?? '—'}</Ligne>
+                <Bloc icon={Store} title={t('Vendeur / fournisseur')}>
+                    <Ligne label={t('Raison sociale')}>{fournisseur?.raison_sociale ?? '—'}</Ligne>
+                    <Ligne label={t('Contact')}>{fournisseur?.contact ?? '—'}</Ligne>
+                    <Ligne label={t('Téléphone')}>{fournisseur?.telephone ?? '—'}</Ligne>
+                    <Ligne label={t('Email')}>{fournisseur?.email ?? '—'}</Ligne>
+                    <Ligne label={t('Adresse')}>{fournisseur?.adresse ?? '—'}</Ligne>
                 </Bloc>
             </div>
 
-            <Bloc icon={ScrollText} title="Conditions générales">
+            <Bloc icon={ScrollText} title={t('Conditions générales')}>
                 <div className="space-y-2">
                     <div className="rounded-lg border border-slate-200 bg-card p-3">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                            CGU — conditions générales d’utilisation
+                            {t('CGU — conditions générales d’utilisation')}
                         </div>
                         <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-600">
-                            {logiciel.cgu || 'Non renseignées.'}
+                            {logiciel.cgu || t('Non renseignées.')}
                         </p>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-card p-3">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                            CGV — conditions générales de vente
+                            {t('CGV — conditions générales de vente')}
                         </div>
                         <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-600">
-                            {logiciel.cgv || 'Non renseignées.'}
+                            {logiciel.cgv || t('Non renseignées.')}
                         </p>
                     </div>
                 </div>
             </Bloc>
 
             {(logiciel.licences?.length ?? 0) > 0 && (
-                <Bloc icon={FileText} title={`Licences (${logiciel.licences.length})`}>
+                <Bloc icon={FileText} title={`${t('Licences (')}${logiciel.licences.length})`}>
                     <div className="space-y-1.5">
                         {logiciel.licences.map((l) => (
                             <div key={l.id_licence} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-card px-3 py-2">
                                 <span className="font-mono text-xs font-bold text-blue-300">{l.reference_licence}</span>
                                 <span className="text-[11px] text-slate-500">
-                                    {l.type_licence ?? 'Licence'} · {l.nb_licences ?? 1} poste(s)
+                                    {l.type_licence ?? t('Licence')} · {l.nb_licences ?? 1} {t('poste(s)')}
                                 </span>
                                 <span className="text-[11px] text-slate-500">
-                                    {formatDate(l.date_acquisition)} → {formatDate(l.date_expiration)}
+                                    {formatDate(l.date_acquisition, langue)} → {formatDate(l.date_expiration, langue)}
                                 </span>
                             </div>
                         ))}
@@ -153,7 +155,7 @@ function LogicielDetail({ logiciel }) {
 
             {logiciel.description && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Description</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('Description')}</div>
                     <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-600">{logiciel.description}</p>
                 </div>
             )}

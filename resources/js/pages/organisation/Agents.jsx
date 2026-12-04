@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Users, Plus, Pencil, FileDown, Trash2, Eye, X, Archive } from 'lucide-react';
@@ -8,6 +8,7 @@ import { formatDate } from '../../lib/constants';
 import { telechargerExport, nomExport } from '../../lib/exports';
 import { useAuth, aRole, ROLES_ECRITURE } from '../../auth';
 import { useT } from '../../lib/i18n';
+import useDialogue from '../../lib/useDialogue';
 
 const VIDE = {
     matricule: '', nom_naiss: '', prenom: '', sexe: 'M', fonction: '',
@@ -35,6 +36,9 @@ export default function Agents() {
     const [aSupprimer, setASupprimer] = useState(null);
     const [busySuppression, setBusySuppression] = useState(false);
     const [aConsulter, setAConsulter] = useState(null);
+    const fichePanneau = useRef(null);
+    const fermerFiche = useCallback(() => setAConsulter(null), []);
+    useDialogue(!! aConsulter, fichePanneau, fermerFiche, { repli: 'titre-page' });
 
     useEffect(() => { setQ(qUrl); }, [qUrl]);
 
@@ -355,14 +359,20 @@ export default function Agents() {
 
             {/* Modale consultation : toutes les informations de l'agent */}
             {aConsulter && createPortal(
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setAConsulter(null); }}>
-                    <div className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-md border border-slate-200/50 overflow-hidden">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) fermerFiche(); }}>
+                    <div
+                        ref={fichePanneau}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="fiche-agent"
+                        className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-md border border-slate-200/50 overflow-hidden"
+                    >
                         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/50">
-                            <h2 className="font-bold text-slate-800 flex items-center gap-2">
+                            <h2 id="fiche-agent" className="font-bold text-slate-800 flex items-center gap-2">
                                 {t("Informations de l'agent")}
                                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-mono bg-blue-100 text-blue-400">{aConsulter.matricule}</span>
                             </h2>
-                            <button onClick={() => setAConsulter(null)} className="p-1.5 text-slate-400 hover:text-slate-700"><X size={18} /></button>
+                            <button onClick={fermerFiche} aria-label={t('Fermer')} className="p-1.5 text-slate-400 hover:text-slate-700"><X size={18} /></button>
                         </div>
                         <div className="p-5">
                             <div className="flex items-center gap-4 mb-4">

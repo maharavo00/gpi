@@ -1,7 +1,9 @@
+import { useCallback, useRef } from 'react';
 import { X, TriangleAlert, Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { sons } from '../lib/sons';
 import { useT } from '../lib/i18n';
+import useDialogue from '../lib/useDialogue';
 
 function Badge({ children, color = 'bg-slate-100 text-slate-500 border-slate-200' }) {
     return (
@@ -32,13 +34,21 @@ export function EditButton({ onClick, label = 'Modifier', icon: Icon }) {
    Rendue via un portail dans <body> : un ancêtre animé (transform) capterait sinon le position: fixed. */
 export function EditModal({ open, onClose, title, mode = 'create', children, onSubmit, busy, submitLabel, width = 'max-w-2xl' }) {
     const { t } = useT();
+    const panneau = useRef(null);
+    const fermer = useCallback(() => { sons.fermer(); onClose(); }, [onClose]);
+    useDialogue(open, panneau, fermer);
     if (! open) return null;
-    const fermer = () => { sons.fermer(); onClose(); };
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm anim-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) fermer(); }}>
-            <div className={`anim-pop bg-card rounded-2xl shadow-2xl w-full ${width} max-h-[92vh] sm:max-h-[90vh] flex flex-col border border-slate-200/50`}>
+            <div
+                ref={panneau}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modale-titre"
+                className={`anim-pop bg-card rounded-2xl shadow-2xl w-full ${width} max-h-[92vh] sm:max-h-[90vh] flex flex-col border border-slate-200/50`}
+            >
                 <div className="flex items-start sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-200/50 shrink-0">
-                    <h2 className="font-bold text-slate-800 flex items-center gap-2">
+                    <h2 id="modale-titre" className="font-bold text-slate-800 flex items-center gap-2">
                         {title}
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-mono ${
                             mode === 'edit'
@@ -48,7 +58,7 @@ export function EditModal({ open, onClose, title, mode = 'create', children, onS
                             {mode === 'edit' ? t('EDITION') : t('NOUVEAU')}
                         </span>
                     </h2>
-                    <button onClick={fermer} className="p-1.5 text-slate-400 hover:text-slate-800 transition hover:rotate-90"><X size={18} /></button>
+                    <button onClick={fermer} aria-label={t('Fermer')} className="p-1.5 text-slate-400 hover:text-slate-800 transition hover:rotate-90"><X size={18} /></button>
                 </div>
                 <form onSubmit={onSubmit} className="flex-1 flex flex-col min-h-0">
                     <div className="p-4 sm:p-5 overflow-y-auto flex-1">{children}</div>
@@ -86,26 +96,40 @@ export function ConfirmModal({
     onClose,
 }) {
     const { t } = useT();
+    const panneau = useRef(null);
+    /* Fermeture impossible pendant l'action en cours (suppression…). */
+    const fermer = useCallback(() => {
+        if (busy) return;
+        sons.fermer();
+        onClose();
+    }, [busy, onClose]);
+    useDialogue(open, panneau, fermer);
     if (! open) return null;
     const titre = title ?? t('Confirmer la suppression');
     const libConfirmer = confirmLabel ?? t('Supprimer');
     const libAnnuler = cancelLabel ?? t('Annuler');
     const libBusy = busyLabel ?? t('Suppression…');
-    const fermer = () => { sons.fermer(); onClose(); };
     return createPortal(
         <div
             className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm anim-fade-in"
             onMouseDown={(e) => { if (e.target === e.currentTarget && ! busy) fermer(); }}
         >
-            <div className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200/50 overflow-hidden">
+            <div
+                ref={panneau}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="confirmation-titre"
+                aria-describedby="confirmation-message"
+                className="anim-pop bg-card rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200/50 overflow-hidden"
+            >
                 <div className="p-4 sm:p-5 flex flex-col items-center text-center">
                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-3 ${
                         danger ? 'bg-rose-100 text-rose-400' : 'bg-blue-100 text-blue-400'
                     }`}>
                         <TriangleAlert size={24} />
                     </div>
-                    <h2 className="font-bold text-slate-800 text-sm">{titre}</h2>
-                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{message}</p>
+                    <h2 id="confirmation-titre" className="font-bold text-slate-800 text-sm">{titre}</h2>
+                    <p id="confirmation-message" className="text-xs text-slate-500 mt-1.5 leading-relaxed">{message}</p>
                 </div>
                 <div className="flex gap-2 px-5 pb-5">
                     <button
@@ -164,7 +188,7 @@ export function PageHeader({ title, subtitle, actions }) {
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
-                <h1 className="text-xl font-bold text-slate-800 tracking-tight">{title}</h1>
+                <h1 id="titre-page" tabIndex={-1} className="text-xl font-bold text-slate-800 tracking-tight outline-none">{title}</h1>
                 {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
             </div>
             {actions && <div className="flex items-center gap-2">{actions}</div>}

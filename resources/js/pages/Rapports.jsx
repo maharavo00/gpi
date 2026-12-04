@@ -6,7 +6,7 @@ import {
 import { api } from '../api';
 import { Spinner, PageHeader, EmptyState, Badge, ConfirmModal } from '../components/ui';
 import { useAuth, ROLES_ECRITURE, aRole } from '../auth';
-import { STATUTS_EQUIPEMENT, formatDate, formatAr } from '../lib/constants';
+import { STATUTS_EQUIPEMENT, formatDate, formatAr, moisTraduit } from '../lib/constants';
 import { sons } from '../lib/sons';
 import { useT } from '../lib/i18n';
 
@@ -74,17 +74,17 @@ function EnteteCarte({ title, action }) {
 
 /* Histogramme « entrées / sorties » en CSS pur (2 barres par mois) */
 function GraphiqueFlux({ data }) {
-    const { t } = useT();
+    const { t, langue } = useT();
     const max = Math.max(1, ...data.flatMap((d) => [d.entrees, d.sorties]));
     return (
         <div className="flex items-end gap-2 h-44">
             {data.map((d) => (
-                <div key={d.mois} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={`${d.mois} — ${d.entrees} ${t('entrée(s)')}, ${d.sorties} ${t('sortie(s)')}`}>
+                <div key={d.mois} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={`${moisTraduit(d.mois, langue)} — ${d.entrees} ${t('entrée(s)')}, ${d.sorties} ${t('sortie(s)')}`}>
                     <div className="w-full flex items-end justify-center gap-0.5 h-32">
                         <div className="w-1/3 max-w-4 rounded-t bg-blue-500 transition-all duration-700" style={{ height: `${(d.entrees / max) * 100}%` }} />
                         <div className="w-1/3 max-w-4 rounded-t bg-vert-500 transition-all duration-700" style={{ height: `${(d.sorties / max) * 100}%` }} />
                     </div>
-                    <span className="text-[9px] font-semibold text-slate-400 truncate w-full text-center">{d.mois}</span>
+                    <span className="text-[9px] font-semibold text-slate-400 truncate w-full text-center">{moisTraduit(d.mois, langue)}</span>
                 </div>
             ))}
         </div>

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, X } from 'lucide-react';
 import { api } from '../api';
 import { sons } from '../lib/sons';
 import { formatDate } from '../lib/constants';
 import { useT } from '../lib/i18n';
+import useDialogue from '../lib/useDialogue';
 
 const COULEURS = {
     info: 'bg-blue-100 text-blue-300 border-blue-200',
@@ -25,6 +26,9 @@ export default function Notifications() {
     const [notifications, setNotifications] = useState([]);
     const [nonLues, setNonLues] = useState(0);
     const [chargement, setChargement] = useState(false);
+    const panneau = useRef(null);
+    const fermer = useCallback(() => setOuvert(false), []);
+    useDialogue(ouvert, panneau, fermer, { modal: false });
 
     const chargerCompteur = useCallback(async () => {
         try {
@@ -67,20 +71,10 @@ export default function Notifications() {
         };
     }, [chargerCompteur]);
 
-    // Échap ferme le panneau comme une vraie fenêtre de notification.
-    useEffect(() => {
-        if (! ouvert) return undefined;
-        const surEchap = (event) => {
-            if (event.key === 'Escape') setOuvert(false);
-        };
-        window.addEventListener('keydown', surEchap);
-        return () => window.removeEventListener('keydown', surEchap);
-    }, [ouvert]);
-
     const ouvrirPanneau = async () => {
         sons.clic();
         if (ouvert) {
-            setOuvert(false);
+            fermer();
             return;
         }
         setOuvert(true);
@@ -139,11 +133,16 @@ export default function Notifications() {
             {ouvert && (
                 <>
                     {/* Clic extérieur : ferme le panneau */}
-                    <div className="fixed inset-0 z-40" onClick={() => setOuvert(false)} />
-                    <div className="fixed sm:absolute top-16 sm:top-full right-3 sm:right-0 z-50 mt-1 w-[calc(100vw-1.5rem)] max-w-sm sm:w-80 rounded-xl border border-slate-200 bg-card shadow-2xl overflow-hidden anim-pop">
+                    <div className="fixed inset-0 z-40" onClick={fermer} />
+                    <div
+                        ref={panneau}
+                        role="dialog"
+                        aria-labelledby="notifications-titre"
+                        className="fixed sm:absolute top-16 sm:top-full right-3 sm:right-0 z-50 mt-1 w-[calc(100vw-1.5rem)] max-w-sm sm:w-80 rounded-xl border border-slate-200 bg-card shadow-2xl overflow-hidden anim-pop"
+                    >
                         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/70">
                             <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-sm font-bold text-slate-800">{t('Notifications')}</span>
+                                <span id="notifications-titre" className="text-sm font-bold text-slate-800">{t('Notifications')}</span>
                                 {nonLues > 0 ? (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-400 border border-rose-200 px-1.5 py-0.5 text-[9px] font-bold">
                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-400 anim-pulse-dot" />
@@ -154,7 +153,7 @@ export default function Notifications() {
                                 )}
                             </div>
                             <button
-                                onClick={() => setOuvert(false)}
+                                onClick={fermer}
                                 title={t('Fermer')}
                                 aria-label={t('Fermer')}
                                 className="p-1 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors shrink-0"
