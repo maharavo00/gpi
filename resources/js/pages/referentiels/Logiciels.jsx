@@ -73,7 +73,7 @@ function LogicielDetail({ logiciel }) {
                 )}
             </Bloc>
 
-            <Bloc icon={Monitor} title={`${t('Appareils qui utilisent le logiciel (')}${installations.length})`}>
+            <Bloc icon={Monitor} title={`${t('Appareils qui utilisent le logiciel')} (${installations.length})`}>
                 {installations.length === 0 && (
                     <p className="text-xs text-slate-500">{t('Aucun appareil n’utilise actuellement ce logiciel.')}</p>
                 )}
@@ -136,7 +136,7 @@ function LogicielDetail({ logiciel }) {
             </Bloc>
 
             {(logiciel.licences?.length ?? 0) > 0 && (
-                <Bloc icon={FileText} title={`${t('Licences (')}${logiciel.licences.length})`}>
+                <Bloc icon={FileText} title={`${t('Licences')} (${logiciel.licences.length})`}>
                     <div className="space-y-1.5">
                         {logiciel.licences.map((l) => (
                             <div key={l.id_licence} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-card px-3 py-2">

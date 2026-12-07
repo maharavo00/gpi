@@ -1,0 +1,487 @@
+================================================================
+  GPI - GESTION DU PARC INFORMATIQUE (DGSR)
+  GUIDE D'INSTALLATION ET D'UTILISATION
+================================================================
+
+Ce fichier explique, pas a pas et avec des mots simples :
+  1. ce qu'il faut installer sur l'ordinateur,
+  2. comment mettre l'application en route,
+  3. comment s'en servir au quotidien.
+
+L'application se compose de deux parties qui tournent ensemble :
+  - le "serveur" (Laravel / PHP) qui garde les donnees dans MySQL,
+  - l'"interface" (React) que l'on voit dans le navigateur.
+
+Vous n'avez pas besoin de connaitre la programmation pour suivre
+ce guide. Il suffit de copier les commandes telles qu'elles sont
+ecrites.
+
+
+================================================================
+1. CE QU'IL FAUT INSTALLER
+================================================================
+
+Sur un ordinateur Windows, installez ces quatre logiciels :
+
+1.1  PHP 8.3 ou plus recent
+     - Site : https://windows.php.net/download
+     - Prenez la version "Thread Safe" en 64 bits.
+     - Decompressez le dossier, par exemple dans C:\php
+     - Ajoutez C:\php a la variable PATH de Windows
+       (Menu Demarrer > "variables d'environnement" > Path).
+     - Pour verifier, ouvrez une invite de commandes et tapez :
+           php -v
+       Une ligne "PHP 8.4.x" doit s'afficher.
+
+1.2  Composer (le gestionnaire de bibliotheques PHP)
+     - Site : https://getcomposer.org/download
+     - Installez "Composer-Setup.exe" et laissez les options par defaut.
+     - Verifiez avec :
+           composer -V
+
+1.3  Node.js 20 ou plus recent (avec npm)
+     - Site : https://nodejs.org  (choisissez la version "LTS")
+     - Verifiez avec :
+           node -v
+           npm -v
+
+1.4  MySQL 8 et phpMyAdmin
+     Les deux solutions ci-dessous installent MySQL, PHP et
+     phpMyAdmin sans configuration. Choisissez-en UNE seule.
+
+     a) XAMPP : https://www.apachefriends.org
+        Ouvrez le "XAMPP Control Panel" et cliquez sur "Start"
+        devant "MySQL". Laissez-le ouvert : la base doit tourner
+        pendant que vous utilisez l'application.
+
+     b) WampServer : https://www.wampserver.com
+        Installez la version 64 bits, puis lancez WampServer.
+        L'icone pres de l'horloge doit etre verte. Le detail est
+        au point 2.7.
+
+1.5  Un navigateur recent
+     - Chrome, Edge ou Firefox. Aucun autre logiciel n'est necessaire.
+
+Remarque : si un "antivirus" ou "SmartScreen" bloque un
+telechargement, cliquez sur "Informations complementaires" puis
+"Executer quand meme".
+
+
+================================================================
+2. INSTALLER L'APPLICATION
+================================================================
+
+2.1  Placer le dossier
+     Copiez le dossier du projet (par exemple D:\gpi) sur
+     l'ordinateur. Toutes les commandes qui suivent se tapent
+     DANS ce dossier.
+
+     Pour ouvrir une invite de commandes dans le bon dossier :
+       - ouvrez le dossier D:\gpi dans l'Explorateur Windows,
+       - cliquez dans la barre d'adresse,
+       - tapez  cmd  puis Entree.
+
+     Verifiez que vous etes au bon endroit avec :
+           dir
+
+2.2  Installer les bibliotheques PHP
+           composer install
+     (Compte environ 1 a 2 minutes. C'est normal si des lignes
+     defilent.)
+
+2.3  Installer les bibliotheques de l'interface
+           npm install
+     (Compte environ 1 a 3 minutes.)
+
+2.4  Creer le fichier de configuration
+     Le projet contient un modele appele ".env.example".
+     Copiez-le en ".env" :
+           copy .env.example .env
+     Puis generez la cle de securite de l'application :
+           php artisan key:generate
+
+2.5  Regler la connexion a la base de donnees
+     Ouvrez le fichier ".env" avec le Bloc-notes et verifiez ces
+     lignes (elles doivent correspondre a votre MySQL) :
+
+           DB_CONNECTION=mysql
+           DB_HOST=127.0.0.1
+           DB_PORT=3306
+           DB_DATABASE=gpi
+           DB_USERNAME=root
+           DB_PASSWORD=
+
+     Avec XAMPP, l'utilisateur est "root" et il n'y a
+     generalement pas de mot de passe : laissez DB_PASSWORD vide.
+     Enregistrez le fichier.
+
+2.6  Creer la base de donnees "gpi"
+     a) Ouvrez phpMyAdmin : http://localhost/phpmyadmin
+     b) Onglet "Bases de donnees" > nom : gpi >
+        interclassement : utf8mb4_general_ci > Creer.
+     c) Le fichier SQL fourni se trouve dans le dossier
+        "database" du projet, c'est-a-dire :
+              D:\gpi\database\DB_GPI.sql
+        Selectionnez la base "gpi" > onglet "Importer" >
+        "Choisir un fichier" > prenez ce fichier, puis cliquez
+        sur "Importer" (cela peut prendre quelques secondes).
+        Le dossier "database" contient aussi les migrations et
+        les seeders : seul DB_GPI.sql sert a l'import.
+     d) A la fin, la base contient les tables ET des donnees
+        d'exemple, dont le compte administrateur.
+
+     Autre methode, sans phpMyAdmin (base vide, a remplir
+     vous-meme dans l'application) :
+           php artisan migrate
+
+     Ne faites pas les deux : soit le fichier SQL, soit migrate.
+
+2.7  AVEC WAMPSERVER (serveur local)
+     WampServer regroupe Apache, MySQL, PHP et phpMyAdmin dans
+     un seul programme. Voici comment s'en servir avec GPI.
+
+     a) Telechargez WampServer 64 bits sur :
+              https://www.wampserver.com
+        Installez-le en laissant les options par defaut, puis
+        lancez "WampServer" depuis le menu Demarrer.
+
+     b) Une icone apparait pres de l'horloge, a droite de la
+        barre des taches. Elle doit etre VERTE : Apache et
+        MySQL tournent alors tous les deux. Si elle est orange
+        ou rouge :
+          - cliquez sur l'icone, puis "Restart All Services" ;
+          - verifiez qu'aucun autre serveur web (Skype, IIS,
+            un autre XAMPP) n'occupe deja le port 80.
+        Laissez WampServer ouvert : la base doit tourner
+        pendant que vous utilisez l'application.
+
+     c) Version de PHP : cliquez sur l'icone > "PHP" >
+        "Version" et choisissez 8.3 ou plus recent.
+        L'extension "pdo_mysql" est activee par defaut. Sinon,
+        ouvrez php.ini depuis le menu PHP et enlevez le
+        point-virgule devant "extension=pdo_mysql".
+
+     d) phpMyAdmin : ouvrez
+              http://localhost/phpmyadmin
+        Utilisateur "root", mot de passe vide (par defaut).
+        C'est ici que l'on cree la base "gpi" et que l'on
+        importe database\DB_GPI.sql, comme au point 2.6.
+
+     e) L'application ne se place PAS dans le dossier "www" de
+        WampServer : elle se lance avec "php artisan serve"
+        (point 3) et s'ouvre sur http://127.0.0.1:8000.
+        Apache (port 80) et Laravel (port 8000) ne se genent
+        pas : les deux peuvent tourner en meme temps.
+
+     f) Pour que la commande "php" utilise le PHP de
+        WampServer, ajoutez au Path de Windows le dossier :
+              C:\wamp64\bin\php\php8.3.x
+        (le nom exact depend de la version installee), puis
+        rouvrez l'invite de commandes.
+
+     g) Pour arreter : clic droit sur l'icone > "Exit".
+
+2.8  Verifier que tout est pret
+           php artisan about
+     Si une erreur "could not find driver" apparait, c'est que
+     l'extension pdo_mysql de PHP n'est pas activee : ouvrez
+     php.ini et enlevez le point-virgule devant
+     "extension=pdo_mysql", puis relancez la commande.
+
+
+================================================================
+3. DEMARRER L'APPLICATION
+================================================================
+
+L'application a besoin de DEUX fenetres noires (invites de
+commandes) ouvertes en meme temps, dans le dossier D:\gpi.
+
+3.1  Fenetre 1 : l'interface (React / Vite)
+           npm run dev
+     Laissez cette fenetre ouverte. Elle affiche
+     "VITE ... ready".
+
+3.2  Fenetre 2 : le serveur (Laravel)
+           php artisan serve
+     Elle affiche :
+           INFO  Server running on [http://127.0.0.1:8000]
+
+3.3  Ouvrir le navigateur a l'adresse :
+           http://127.0.0.1:8000
+
+Pour arreter l'application : cliquez dans chaque fenetre noire
+et appuyez sur Ctrl + C, puis fermez les fenetres.
+
+3.4  Version "sans fenetre de developpement"
+     Pour un usage normal (plus simple, plus rapide), construisez
+     l'interface une seule fois :
+           npm run build
+     Ensuite, il suffit de lancer :
+           php artisan serve
+     et d'ouvrir http://127.0.0.1:8000.
+     (Apres une modification du code, refaites "npm run build".)
+
+
+================================================================
+4. PREMIERE CONNEXION
+================================================================
+
+Compte fourni avec les donnees d'exemple :
+
+     Identifiant : admin
+     E-mail      : admin@dgsr.mg
+     Mot de passe: password
+
+Sur l'ecran de connexion, vous pouvez :
+  - choisir la langue (francais / anglais) avec le bouton en
+    haut de la page,
+  - passer en mode clair ou sombre avec l'icone lune / soleil.
+
+IMPORTANT : apres la premiere connexion, ouvrez votre profil
+(en haut a droite, cliquez sur votre nom) puis "Changer le mot
+de passe" pour remplacer "password".
+
+Si la connexion echoue avec le message "Trop de tentatives",
+attendez une minute : l'application limite les essais.
+
+
+================================================================
+5. COMPRENDRE L'ECRAN
+================================================================
+
+5.1  Le menu de gauche
+     Il donne acces a toutes les pages. Sur un telephone ou une
+     petite fenetre, il est cache : appuyez sur le bouton avec
+     trois traits (en haut a gauche) pour l'ouvrir, puis sur la
+     croix pour le refermer.
+
+5.2  La barre du haut
+     - la recherche globale (voir 5.4),
+     - la cloche : les notifications,
+     - votre nom : ouvre votre profil,
+     - le bouton de langue FR / EN,
+     - le bouton clair / sombre.
+
+5.3  Le tableau de bord (page d'accueil)
+     Il resume le parc : nombre d'equipements, de tickets, de
+     maintenances, graphiques des entrees et sorties du materiel
+     sur douze mois.
+
+5.4  La recherche globale
+     Tapez un code d'inventaire, un numero de serie, un nom
+     d'agent, un titre de ticket... Les resultats apparaissent
+     aussitot. Cliquez sur un resultat pour ouvrir la page
+     correspondante.
+
+5.5  Les boutons colores
+     - bleu   : voir, consulter,
+     - vert   : creer, enregistrer,
+     - orange : modifier,
+     - rouge  : supprimer (une confirmation est toujours demandee),
+     - gris   : exporter en PDF ou en fichier tableur.
+
+
+================================================================
+6. MODE D'EMPLOI, PAGE PAR PAGE
+================================================================
+
+6.1  EQUIPEMENTS  (menu > Parc > Equipements)
+     - La liste affiche tous les postes, imprimantes, serveurs...
+     - "Rechercher" filtre la liste ; les fleches des colonnes
+       trient.
+     - "Ajouter" cree un equipement : remplissez la fiche
+       (code d'inventaire, designation, categorie, marque,
+       modele, site, service...), puis "Creer".
+     - "Modifier" (crayon orange) corrige une fiche.
+     - "Detail" (oeil) ouvre la fiche complete : caracteristiques,
+       cycle de vie, historique, utilisateurs.
+     - "Fiche PDF" produit un document officiel a imprimer.
+     - "Supprimer" (poubelle rouge) envoie l'element a la
+       CORBEILLE : il n'est pas perdu tout de suite.
+     - Corbeille (menu > Corbeille) : on peut "Restaurer" un
+       element supprime par erreur, ou le supprimer
+       definitivement.
+
+6.2  AGENTS  (menu > Organisation > Agents)
+     - Fiches du personnel : matricule, nom, prenom, fonction,
+       direction, service, date d'embauche.
+     - Memes boutons que pour les equipements (ajouter, modifier,
+       detail, supprimer vers la corbeille).
+
+6.3  TICKETS  (menu > Maintenance > Tickets)
+     Ce sont les demandes d'assistance.
+     - "Nouveau ticket" : titre, motif, description, priorite.
+     - Chaque ligne a un bouton "Detail" : il ouvre la fiche
+       complete avec l'historique et les commentaires.
+     - Dans la fiche, ecrivez un commentaire puis "Envoyer" pour
+       suivre la resolution.
+     - Les personnes autorisees peuvent changer le statut
+       (ouvert, en cours, resolu...) et modifier le ticket.
+
+6.4  AFFECTATIONS  (menu > Gestion > Affectations)
+     - "Nouvelle affectation" : attribuer un equipement a un
+       agent, avec une date et un motif (dotation, bon...).
+     - "Restituer" rend le materiel : il redevient disponible.
+     - "Detail" (oeil) montre la fiche de l'affectation.
+
+6.5  ACHATS ET FOURNISSEURS  (menu > Gestion)
+     - Achats : commandes de materiel (fournisseur, dates,
+       montants, equipements recus).
+     - Fournisseurs : coordonnees, NIF, STAT.
+
+6.6  MAINTENANCES  (menu > Maintenance > Maintenances)
+     - Interventions preventives ou correctives sur un
+       equipement : date, type, cout, technicien, statut.
+
+6.7  LOGICIELS  (menu > Referentiels > Logiciels)
+     - Liste des logiciels avec editeur, version, licences.
+     - "Detail" ouvre la fiche : nombre d'utilisateurs autorises,
+       places restantes, postes equipes, CGU / CGV, licences.
+     - Les installations se font depuis cet ecran (installer ou
+       desinstaller un logiciel sur un equipement).
+
+6.8  RAPPORTS  (menu > Rapports)
+     - Synthese du parc (statistiques et graphiques),
+     - Mouvements du materiel,
+     - Journal des operations (qui a fait quoi et quand),
+     - Exports PDF officiels et exports tableur.
+
+6.9  REFERENTIELS ET LOCALISATION
+     - Directions, Services (organisation),
+     - Sites, Batiments, Localisations (ou se trouve le materiel),
+     - Categories, Marques, Modeles (nomenclature du parc),
+     - Inventaires.
+     Ces listes alimentent les menus deroulants des autres pages.
+     Il faut donc les remplir en premier lors d'une utilisation
+     reelle.
+
+6.10 NOTIFICATIONS (la cloche en haut a droite)
+     - Les nouvelles notifications sont marquees d'un point rouge.
+     - "Tout marquer comme lu" efface le compteur.
+
+6.11 L'ASSISTANT (icone bulle, en bas a droite)
+     - Il repond aux questions sur le fonctionnement de
+       l'application, dans la langue choisie.
+     - Sans cle d'intelligence artificielle, il utilise des
+       reponses preparees : cela fonctionne quand meme.
+     - Pour des reponses plus naturelles, demandez a
+       l'administrateur de renseigner MISTRAL_API_KEY dans le
+       fichier .env, puis redemarrez "php artisan serve".
+
+6.12 MON PROFIL (cliquez sur votre nom)
+     - Voir et modifier vos informations (nom, telephone...),
+     - Changer votre mot de passe.
+
+
+================================================================
+7. QUI PEUT FAIRE QUOI (LES ROLES)
+================================================================
+
+Chaque compte a un role. L'application cache ou grise les
+boutons interdits.
+
+  admin              tout : parc, referentiels, tickets,
+                     maintenances, rapports, corbeille.
+  gestionnaire_parc  comme admin pour le parc et les
+                     referentiels.
+  technicien         tickets, maintenances et installations de
+                     logiciels (pas de suppression d'equipement).
+  utilisateur        lecture seule ; peut declarer un ticket et
+                     y ajouter des commentaires.
+
+Si un bouton "Ajouter" n'apparait pas, c'est souvent que votre
+compte n'a pas le droit correspondant : demandez a un
+administrateur.
+
+
+================================================================
+8. AU CLAVIER
+================================================================
+
+L'application se conduit entierement au clavier :
+  - Tab          : passer d'un bouton / champ au suivant,
+  - Maj + Tab    : revenir en arriere,
+  - Entree       : valider le bouton selectionne,
+  - Echap        : fermer la fenetre ouverte.
+Quand une fenetre est ouverte, le clavier reste dedans ; a la
+fermeture, vous revenez la ou vous etiez.
+
+
+================================================================
+9. PROBLEMES FREQUENTS
+================================================================
+
+9.1  "Le port 8000 est deja utilise"
+     Un autre programme occupe l'adresse. Lancez sur un autre
+     port :
+           php artisan serve --port=8001
+     puis ouvrez http://127.0.0.1:8001
+
+9.2  La page est blanche, ou affiche "Vite manifest not found"
+     L'interface n'a pas ete construite. Lancez :
+           npm run build
+     (ou, en developpement, laissez "npm run dev" ouvert dans
+     une autre fenetre).
+
+9.3  "could not find driver" ou erreur de connexion MySQL
+     - MySQL est-il demarre ? Avec XAMPP, bouton "Start"
+       devant "MySQL" ; avec WampServer, l'icone doit etre
+       verte.
+     - Les lignes DB_... du fichier .env sont-elles justes ?
+     - L'extension pdo_mysql de PHP est-elle activee ?
+
+9.4  Erreur 500 (page d'erreur du serveur)
+     Le detail est ecrit dans :
+           storage\logs\laravel.log
+     Apres avoir modifie le fichier .env, videz le cache :
+           php artisan config:clear
+
+9.5  Les modifications de code ne s'affichent pas
+           npm run build
+     puis rechargez la page avec Ctrl + F5.
+
+9.6  Mot de passe oublie
+     Avec phpMyAdmin, ouvrez la table "users" et remplacez le
+     mot de passe par un mot de passe hache, ou demandez a
+     l'administrateur de recreer un compte.
+
+9.7  Les accents s'affichent mal dans ce fichier
+     Ouvrez-le avec Notepad++ ou VS Code (encodage UTF-8).
+
+
+================================================================
+10. SAUVEGARDER LES DONNEES
+================================================================
+
+Une sauvegarde = une copie du contenu de la base de donnees.
+Dans une invite de commandes :
+
+     mysqldump -u root -p gpi > sauvegarde_gpi.sql
+
+(Le mot de passe est demande ensuite ; avec XAMPP ou
+WampServer, appuyez simplement sur Entree s'il n'y en a pas.)
+Conservez ce fichier en lieu sur. Pour restaurer, importez-le
+dans phpMyAdmin comme au point 2.6.
+
+Conseil : faites une sauvegarde avant chaque grosse mise a jour.
+
+
+================================================================
+11. EN RESUME
+================================================================
+
+  1. Installer PHP, Composer, Node.js, MySQL (XAMPP ou
+     WampServer).
+  2. Dans D:\gpi : composer install, npm install,
+     copy .env.example .env, php artisan key:generate.
+  3. Regler .env, creer la base "gpi", importer
+     database\DB_GPI.sql.
+  4. Lancer "npm run dev" (ou "npm run build" une fois) et
+     "php artisan serve".
+  5. Ouvrir http://127.0.0.1:8000 et se connecter avec
+     admin / admin@dgsr.mg / password.
+  6. Changer le mot de passe, remplir les referentiels, puis
+     commencer a saisir le parc.
+
+Bon travail !
+================================================================

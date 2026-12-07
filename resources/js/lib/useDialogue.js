@@ -30,6 +30,7 @@ function deverrouillerDefilement() {
    peut alors plus recevoir le focus, et .focus() le laisserait sur body. */
 function peutRecevoirFocus(el) {
     if (! (el instanceof HTMLElement) || el === document.body || ! el.isConnected) return false;
+    if (el.hasAttribute('disabled') || el.closest('[inert]')) return false;
     if (el.getClientRects().length === 0) return false;
     return getComputedStyle(el).visibility !== 'hidden';
 }

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { Spinner, PageHeader } from '../components/ui';
-import { STATUTS_EQUIPEMENT, STATUTS_TICKET, PRIORITES, formatDate, formatAr, moisTraduit } from '../lib/constants';
+import { STATUTS_EQUIPEMENT, STATUTS_TICKET, PRIORITES, formatDate, formatAr, moisTraduit, moisCourt } from '../lib/constants';
 import { useCompteur } from '../lib/useCompteur';
 import { useT } from '../lib/i18n';
 
@@ -155,7 +155,7 @@ function FluxMensuel({ data }) {
                                 style={{ height: `${(d.sorties / max) * 100}%` }}
                             />
                         </div>
-                        <span className="text-[8px] font-semibold text-slate-400 truncate w-full text-center">{moisTraduit(d.mois, langue).split(' ')[0]}</span>
+                        <span className="text-[8px] font-semibold text-slate-400 truncate w-full text-center">{moisCourt(d.mois, langue)}</span>
                     </div>
                 ))}
             </div>
@@ -343,7 +343,7 @@ function CourbeEvolution({ data, series, ariaLabel }) {
                             key={`mois-${ligne.mois}`} x={x(index)} y={hauteur - 7} textAnchor="middle"
                             fontSize="9" style={{ fill: 'var(--color-slate-500)' }}
                         >
-                            {moisTraduit(ligne.mois, langue).split(' ')[0]}
+                            {moisCourt(ligne.mois, langue)}
                         </text>
                     ) : null
                 ))}

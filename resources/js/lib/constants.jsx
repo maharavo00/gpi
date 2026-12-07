@@ -72,19 +72,40 @@ export function formatDate(value, langue) {
     return new Date(value).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-/* Les histogrammes reçoivent les mois de l'API déjà libellés en français
-   (« févr. 2026 ») : côté front on ne peut traduire que l'abréviation reçue,
-   pas le format ni la locale dans laquelle le serveur l'a produite. */
-const MOIS_API_EN = {
-    janv: 'Jan', févr: 'Feb', mars: 'Mar', avr: 'Apr', mai: 'May', juin: 'Jun',
-    juil: 'Jul', août: 'Aug', sept: 'Sep', oct: 'Oct', nov: 'Nov', déc: 'Dec',
-};
+/* Les API des histogrammes renvoient le mois au format « AAAA-MM » : le
+   libellé est construit ici, dans la langue de l'interface. Les formateurs
+   sont gardés en cache, un graphique les utilise douze fois. */
+const formateursMois = new Map();
 
-export function moisTraduit(label, langue) {
-    if (! label) return '';
-    const [mois, ...reste] = String(label).split(' ');
-    if (langue !== 'en') return [mois, ...reste].join(' ');
-    return [MOIS_API_EN[mois.replace(/\.$/, '').toLowerCase()] ?? mois, ...reste].join(' ');
+function dateMois(valeur) {
+    const [annee, mois] = String(valeur ?? '').split('-').map(Number);
+    if (! annee || ! mois) return null;
+    return new Date(Date.UTC(annee, mois - 1, 1));
+}
+
+function formateurMois(langue, court) {
+    const locale = langue === 'en' ? 'en-GB' : 'fr-FR';
+    const cle = `${locale}-${court}`;
+    if (! formateursMois.has(cle)) {
+        formateursMois.set(cle, new Intl.DateTimeFormat(locale, {
+            month: 'short',
+            ...(court ? {} : { year: 'numeric' }),
+            timeZone: 'UTC',
+        }));
+    }
+    return formateursMois.get(cle);
+}
+
+/** « 2026-02 » → « févr. 2026 » (fr) ou « Feb 2026 » (en). */
+export function moisTraduit(valeur, langue) {
+    const date = dateMois(valeur);
+    return date ? formateurMois(langue, false).format(date) : String(valeur ?? '');
+}
+
+/** « 2026-02 » → « févr. » (fr) ou « Feb » (en) : axes des graphiques. */
+export function moisCourt(valeur, langue) {
+    const date = dateMois(valeur);
+    return date ? formateurMois(langue, true).format(date) : String(valeur ?? '');
 }
 
 export function formatAr(value, langue) {

@@ -35,7 +35,13 @@ export function EditButton({ onClick, label = 'Modifier', icon: Icon }) {
 export function EditModal({ open, onClose, title, mode = 'create', children, onSubmit, busy, submitLabel, width = 'max-w-2xl' }) {
     const { t } = useT();
     const panneau = useRef(null);
-    const fermer = useCallback(() => { sons.fermer(); onClose(); }, [onClose]);
+    /* Pendant l'enregistrement, la fenêtre ne doit pas pouvoir se fermer : la
+       requête continuerait et son résultat s'afficherait sur la page derrière. */
+    const fermer = useCallback(() => {
+        if (busy) return;
+        sons.fermer();
+        onClose();
+    }, [busy, onClose]);
     useDialogue(open, panneau, fermer);
     if (! open) return null;
     return createPortal(
@@ -63,7 +69,7 @@ export function EditModal({ open, onClose, title, mode = 'create', children, onS
                 <form onSubmit={onSubmit} className="flex-1 flex flex-col min-h-0">
                     <div className="p-4 sm:p-5 overflow-y-auto flex-1">{children}</div>
                     <div className="flex justify-end gap-2 px-4 sm:px-5 py-3 sm:py-4 border-t border-slate-200/50 shrink-0">
-                        <button type="button" onClick={fermer} className="px-3 sm:px-4 py-2 rounded-lg border border-slate-200/50 text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition">
+                        <button type="button" onClick={fermer} disabled={busy} className="px-3 sm:px-4 py-2 rounded-lg border border-slate-200/50 text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition disabled:opacity-40 disabled:hover:bg-transparent">
                             {t('Annuler')}
                         </button>
                         <button

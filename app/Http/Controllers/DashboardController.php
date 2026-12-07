@@ -63,7 +63,7 @@ class DashboardController extends Controller
             $duMois = $mouvements->get($mois->format('Y-m'), collect());
 
             return [
-                'mois' => $mois->translatedFormat('M Y'),
+                'mois' => $mois->format('Y-m'),
                 'entrees' => $duMois->whereIn('type_mouvement', ['stock', 'affectation'])->count(),
                 'sorties' => $duMois->whereIn('type_mouvement', ['restitution', 'reforme', 'maintenance'])->count(),
             ];
@@ -74,7 +74,7 @@ class DashboardController extends Controller
             $cle = $mois->format('Y-m');
 
             return [
-                'mois' => $mois->translatedFormat('M Y'),
+                'mois' => $cle,
                 'crees' => $creationsParMois->get($cle, collect())->count(),
                 'resolus' => $resolutionsParMois->get($cle, collect())->count(),
             ];

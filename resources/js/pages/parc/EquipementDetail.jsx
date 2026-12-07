@@ -362,7 +362,7 @@ export default function EquipementDetail() {
                 </Section>
 
                 {/* Utilisation : l'agent qui se sert du matériel (vocabulaire distinct de l'affectation) */}
-                <Section icon={User} title={`${t('Utilisateurs de l’équipement (')}${eq.affectations?.length ?? 0})`}>
+                <Section icon={User} title={`${t('Utilisateurs de l’équipement')} (${eq.affectations?.length ?? 0})`}>
                     {eq.affectations?.length === 0 && <p className="text-xs text-slate-500">{t('Aucun utilisateur enregistré pour ce matériel.')}</p>}
                     {eq.affectations?.length > 0 && actives.length === 0 && (
                         <p className="mb-2 text-xs text-slate-500">{t('Aucun utilisateur actuellement.')}</p>

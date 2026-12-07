@@ -49,7 +49,7 @@ class RapportController extends Controller
             $m = now()->startOfMonth()->subMonths(11 - $i)->startOfMonth();
 
             return [
-                'mois' => $m->translatedFormat('M Y'),
+                'mois' => $m->format('Y-m'),
                 'entrees' => Mouvement::whereIn('type_mouvement', ['stock', 'affectation'])
                     ->whereBetween('date_mouvement', [$m->copy()->startOfMonth()->toDateString(), $m->copy()->endOfMonth()->toDateString()])
                     ->count(),

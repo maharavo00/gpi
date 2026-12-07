@@ -48,7 +48,7 @@
         <tbody>
             @foreach ($flux_mensuels as $flux)
                 <tr>
-                    <td>{{ $flux['mois'] }}</td>
+                    <td>{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $flux['mois'])->locale('fr')->translatedFormat('M Y') }}</td>
                     <td class="text-droit">{{ $flux['entrees'] }}</td>
                     <td class="text-droit">{{ $flux['sorties'] }}</td>
                     <td class="text-droit"><strong>{{ $flux['entrees'] - $flux['sorties'] }}</strong></td>
